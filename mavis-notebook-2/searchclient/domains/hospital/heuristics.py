@@ -57,8 +57,6 @@ class HospitalGoalCountHeuristics:
         # your code here...
         # estimate of how far the current state is from satisfying lvl goals
         # num of box and agent goals that aren't satisfied
-        state.agent_positions
-        state.box_positions
         unsatisfied = 0
         
         #goals are in form (position, character, is_positive)
@@ -79,13 +77,48 @@ class HospitalGoalCountHeuristics:
 class HospitalAdvancedHeuristics:
 
     def __init__(self):
-        raise NotImplementedError()
+        self.box_goals = []
+        self.agent_goals = []
 
     def preprocess(self, level: h_level.HospitalLevel):
-        # This function will be called a single time prior to the search allowing us to preprocess the level such as
+        # This function will be called a single time prior
+        # to the search allowing us to preprocess the level such as
         # pre-computing lookup tables or other acceleration structures
-        raise NotImplementedError()
+        self.box_goals = level.box_goals
+        self.agent_goals = level.agent_goals
 
     def h(self, state: h_state.HospitalState, goal_description: h_goal_description.HospitalGoalDescription) -> int:
         # your heuristic goes here...      
-        raise NotImplementedError()
+        total_distance = 0
+
+        for (goal_pos, goal_char, is_positive) in goal_description.goals:
+            if not is_positive:
+                continue  # skip negative goals
+
+            gx, gy = goal_pos
+            min_dist = float("inf")
+            found_match = False
+
+            # Determine whether this goal corresponds to a box or an agent
+            if goal_char.isupper():  # Boxes are usually uppercase
+                positions = state.box_positions
+            else:  # Agents are lowercase
+                positions = state.agent_positions
+
+            # Find nearest matching character in current state
+            for (pos, char) in positions:
+                if char == goal_char:
+                    ox, oy = pos
+                    manhattan = abs(gx - ox) + abs(gy - oy)
+                    if manhattan < min_dist:
+                        min_dist = manhattan
+                        found_match = True
+
+            # Add to heuristic
+            if found_match:
+                total_distance += min_dist
+            else:
+                # if no matching object exists, add small penalty so heuristic still informative
+                total_distance += 5
+
+        return total_distance
